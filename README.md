@@ -68,7 +68,7 @@ Quietest hour: 00:00   Busiest hour: 14:00
 
 ## Privacy
 
-The tool reads only these fields: `type`, `timestamp`, `message.id`, `message.usage` counters, `isSidechain`, and for Codex the payload `type` and `role` and the `token_count` totals. It never reads or keeps message text, prompts, tool output, file paths from inside logs or project names. Output holds aggregate numbers only. The tool makes no network calls. A test writes a secret-looking string into message text, working directories, tool input and a project folder name, then checks that it appears in neither the table nor the JSON. Read the short source file before you run it on logs you care about.
+The tool parses each log line as JSON and uses only these fields: `type`, `timestamp`, `message.id`, `message.usage` counters, `isSidechain`, and for Codex the payload `type` and `role` and the `token_count` totals. It never stores or prints message text, prompts, tool output, file paths from inside logs or project names. Output holds aggregate numbers only. The tool makes no network calls. A test writes a secret-looking string into message text, working directories, tool input and a project folder name, then checks that it appears in neither the table nor the JSON. Read the short source file before you run it on logs you care about.
 
 ## Repository layout
 
