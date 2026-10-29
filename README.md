@@ -68,7 +68,7 @@ Quietest hour: 00:00   Busiest hour: 14:00
 
 ## Privacy
 
-The tool reads only these fields: `type`, `timestamp`, `message.id`, `message.usage` counters, `isSidechain`, and for Codex the payload `type` and `role` and the `token_count` totals. It never reads or keeps message text, prompts, tool output, file paths from inside logs or project names. Output holds aggregate numbers only. The tool makes no network calls. A test writes a secret-looking string into message text, working directories, tool input and a project folder name, then checks that it appears in neither the table nor the JSON. Read the 300 lines of code before you run it on logs you care about.
+The tool reads only these fields: `type`, `timestamp`, `message.id`, `message.usage` counters, `isSidechain`, and for Codex the payload `type` and `role` and the `token_count` totals. It never reads or keeps message text, prompts, tool output, file paths from inside logs or project names. Output holds aggregate numbers only. The tool makes no network calls. A test writes a secret-looking string into message text, working directories, tool input and a project folder name, then checks that it appears in neither the table nor the JSON. Read the short source file before you run it on logs you care about.
 
 ## Repository layout
 
@@ -83,7 +83,7 @@ The tool reads only these fields: `type`, `timestamp`, `message.id`, `message.us
 - Claude Code streams one reply into several log lines with growing counters. Taking the maximum per id is a judgement. Totals can differ a little from other tools that keep the first or last copy, or that read a database.
 - Codex `input_tokens` already includes the cached part, so do not add the two. Codex tokens are omitted automatically when a log has no `token_count` events. Reasoning tokens are tracked in the code but not printed.
 - Log formats are not a public contract. A tool update can change them. Verified against logs from October 2026.
-- Hours use one timezone for the whole range, so daylight-saving changes inside a range shift nothing.
+- Each timestamp is converted with the timezone rules for its own date, so daylight saving is handled.
 - Independent project, not affiliated with Anthropic or OpenAI.
 
 ## License
