@@ -26,7 +26,7 @@ Requires Python 3.11 or newer.
 python3 agent_receipts.py
 python3 agent_receipts.py --since 2026-10-01 --tz America/Detroit
 python3 agent_receipts.py --json > receipts.json
-python3 -m unittest discover -s tests -v   # 10 tests
+python3 -m unittest discover -s tests -v   # 20 tests
 ```
 
 | Flag | Meaning |
@@ -66,13 +66,50 @@ Overnight share (00:00-05:59): 33.3%
 Quietest hour: 00:00   Busiest hour: 14:00
 ```
 
+## Fleet ledger
+
+`fleet_ledger.py` is a second, separate entry point. It answers one question about running many agent sessions on one machine: how many were active at once, and what the heavy-job gate and the host did on the same days. It reads three local sources and prints one table per day. Aggregates only: no project names, paths, commands or session ids.
+
+```bash
+python3 fleet_ledger.py --since 2026-11-28 --until 2026-12-04 --tz America/Detroit
+python3 fleet_ledger.py --json
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--since`, `--until` | First and last local date. Default: the last 7 days. |
+| `--tz NAME` | IANA timezone. Default: system local. |
+| `--state-dir PATH` | Workload gate state, read only. Default `~/.local/state/host-workload` (uses `receipts/*.json`). |
+| `--steward-history PATH` | Host samples JSON list. Default `~/.local/state/machine-steward/history.json`. |
+| `--claude-dir`, `--codex-dir` | Session logs, as in `agent_receipts.py`. |
+| `--json` | Print JSON instead of a table. |
+
+Definitions:
+
+- **Session.** One Claude Code or Codex log file. A Claude Code subagent log counts with its parent session. A session is running in an hour if it has at least one assistant reply in that local hour. Thinking time and tool runs without a reply do not count, so this undercounts.
+- **Sessions per hour.** Median and max, per day, over the hours that have at least one running session. `n_hrs` is the number of such hours. Hours with none are left out, so the median is not a share of the day.
+- **Admitted.** Gate receipts whose request time falls on that day. The gate writes a receipt when a job finishes, so only participating jobs are seen.
+- **Queued.** Admitted jobs that waited 1 second or more for a slot. Most admissions take well under a millisecond.
+- **Refused.** Not shown. A job that times out or is cancelled while queued writes no receipt, so the source cannot tell refusals from jobs never started.
+- **Nonzero exit.** Receipts with an exit code other than 0, for every heavy job. The receipts do not say which jobs were browser batches, so this is not a failed-browser-launch count.
+- **Host memory.** Mean MemAvailable over MemTotal from the steward samples, with the sample count. The history holds no load average, so there is no load column.
+
+It prints a warning when receipts in the range cover fewer than 7 continuous days, or when no job was ever queued.
+
+Limits:
+
+- One person's machine. Nothing here generalizes to other setups.
+- The gate's policy changed during November (a second slot on Nov 10, memory limits on Dec 2), which confounds any comparison across days. Receipts are also kept only for the most recent files, so older days show zero admitted, which means no receipts, not no jobs.
+- Session counts come from logs that tools may rotate or delete.
+
 ## Privacy
 
 The tool parses each log line as JSON and uses only these fields: `type`, `timestamp`, `message.id`, `message.usage` counters, `isSidechain`, and for Codex the payload `type` and `role` and the `token_count` totals. It never stores or prints message text, prompts, tool output, file paths from inside logs or project names. Output holds aggregate numbers only. The tool makes no network calls. A test writes a secret-looking string into message text, working directories, tool input and a project folder name, then checks that it appears in neither the table nor the JSON. Read the short source file before you run it on logs you care about.
 
 ## Repository layout
 
-- `agent_receipts.py`: the whole tool.
+- `agent_receipts.py`: the token and reply counter.
+- `fleet_ledger.py`: the fleet ledger (imports helpers from `agent_receipts.py`).
 - `tests/`: `unittest` suite with small synthetic fixtures written at test time.
 
 ## Scope and limits
